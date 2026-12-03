@@ -1061,7 +1061,7 @@ def load_practice_pages(materials):
 ARTICLE_KEYS = {
     "show", "crumb", "parent", "title", "description", "h1", "intro",
     "video_url", "video_name", "video_description", "upload_date", "duration",
-    "video_caption", "sections", "related", "cta",
+    "video_caption", "sections", "end_heading", "related", "cta",
     "card_text", "card_title", "topic", "published",
 }
 ARTICLE_REQUIRED = ("crumb", "title", "description", "h1", "sections", "card_text", "topic")
@@ -1253,6 +1253,12 @@ def load_video_articles(site_url, topic_keys):
 
             related = []
             for i, rel in enumerate(raw.get("related") or [], start=1):
+                # Строка целиком, ссылки в ней — [текст](адрес): так можно
+                # поставить ссылку в середину строки или две ссылки в одну.
+                if isinstance(rel, str):
+                    if rel.strip():
+                        related.append(_article_text(rel))
+                    continue
                 _warn_unknown_keys(rel, {"text", "link_text", "url", "new_tab"}, label, f"related[{i}].")
                 url = (rel.get("url") or "").strip()
                 link_text = (rel.get("link_text") or "").strip()
@@ -1348,6 +1354,8 @@ def load_video_articles(site_url, topic_keys):
                 "video_caption": _article_text(raw.get("video_caption")) if video else "",
                 "ld": ld,
                 "sections": sections,
+                # Заголовок концовки (над related и cta), если нужен.
+                "end_heading": _article_text(raw.get("end_heading")),
                 "related": related,
                 # cta — одна строка или список абзацев.
                 "cta": [_article_text(p) for p in
