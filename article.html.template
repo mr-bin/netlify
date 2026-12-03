@@ -55,6 +55,9 @@
 <section class="section topic-section-lavender" id="zapis">
     <div class="container">
         <div class="article-column article-end">
+            {%- if topic.end_heading %}
+            <h2 class="article-heading">{{ topic.end_heading }}</h2>
+            {%- endif %}
             {% for line in topic.related %}
             <p>{{ line }}</p>
             {% endfor %}
