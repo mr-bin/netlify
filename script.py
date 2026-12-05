@@ -759,6 +759,9 @@ def load_topics():
 
         topic = {
             "slug": slug,
+            # articles_group — ключ группы из data/stati-hub.yaml для строки
+            # «Все статьи по теме →» (проверка и счёт статей — после загрузки статей).
+            "articles_group": str(raw.get("articles_group") or "").strip(),
             "seo_title": apply_topic_nbsp(seo["title"].strip()),
             "seo_description": apply_topic_nbsp(seo["description"].strip()),
             "breadcrumb": apply_topic_nbsp(breadcrumb),
@@ -1437,6 +1440,21 @@ environment.globals["footer_topics"] = [
 stati_hub = load_stati_hub()
 video_articles = load_video_articles(settings["site_url"], [g["key"] for g in stati_hub["groups"]])
 
+# Строка «Все статьи по теме →» на тематической странице: ведёт на группу
+# /stati/#<ключ>, только если в группе две и больше статей с show: true.
+group_keys = {g["key"] for g in stati_hub["groups"]}
+for topic in topics:
+    group = topic["articles_group"]
+    if not group:
+        continue
+    if group not in group_keys:
+        raise SystemExit(
+            f"ОШИБКА в data/topics/{topic['slug']}.yaml: articles_group «{group}» — такой группы нет "
+            f"в {STATI_HUB_PATH}. Возможные значения: {', '.join(g['key'] for g in stati_hub['groups'])}."
+        )
+    if sum(1 for a in video_articles if a["topic"] == group) >= 2:
+        topic["all_articles_url"] = f"/stati/#{group}"
+
 article_urls = {f"/{a['slug']}/" for a in video_articles}
 for topic in topics:
     article_links = [
@@ -1458,7 +1476,7 @@ for group in stati_hub["groups"]:
     cards = sorted((a for a in video_articles if a["topic"] == group["key"]),
                    key=lambda a: a["sort_moment"], reverse=True)
     if cards:
-        stati_hub["sections"].append({"heading": group["heading"], "cards": cards})
+        stati_hub["sections"].append({"key": group["key"], "heading": group["heading"], "cards": cards})
 
 # Данные для раздела "Материалы" на фронтенде (фильтры по меткам) и для
 # строки "Лист к этому видео" в разделе "Видео" — та же схема, что у

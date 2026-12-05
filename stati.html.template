@@ -29,7 +29,7 @@
         <div class="stati-column">
             {% for group in topic.sections %}
             <section class="stati-group">
-                <h2 class="stati-group-title">{{ group.heading }}</h2>
+                <h2 class="stati-group-title" id="{{ group.key }}">{{ group.heading }}</h2>
                 <div class="stati-grid">
                     {% for card in group.cards %}
                     <a href="/{{ card.slug }}/" class="stati-card topic-card--link">
