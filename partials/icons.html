@@ -45,13 +45,15 @@
 </div>
 {%- endmacro %}
 
-{% macro cta_reveal(id) -%}
+{# reply_note=false — без фразы об ответе в течение рабочего дня (в блоке
+   «Индивидуальная консультация» она уже есть в шагах «Как записаться»). #}
+{% macro cta_reveal(id, reply_note=true) -%}
 <div class="cta-reveal">
     <button type="button" class="btn-cta cta-reveal-trigger" aria-expanded="false" aria-controls="{{ id }}">
         Записаться на консультацию <span class="cta-caret" aria-hidden="true">&#8964;</span>
     </button>
     <div class="cta-reveal-panel" id="{{ id }}">
-        <p class="text-soft" style="font-size:.85rem;margin:0 0 .6rem;">Напишите, с&nbsp;чем хотели бы прийти (можно в&nbsp;двух словах) и&nbsp;какое время вам удобно. Я отвечу в&nbsp;течение одного рабочего дня.</p>
+        <p class="text-soft" style="font-size:.85rem;margin:0 0 .6rem;">Напишите, с&nbsp;чем хотели бы прийти (можно в&nbsp;двух словах) и&nbsp;какое время вам удобно.{% if reply_note %} Я отвечу в&nbsp;течение одного рабочего дня.{% endif %}</p>
         {{ contact_bar() }}
     </div>
 </div>
@@ -64,10 +66,10 @@
         <nav class="top-nav" id="topNav">
             <a href="{{ prefix }}#topics">Темы</a>
             <a href="{{ prefix }}#video">Видео</a>
-            <a href="{{ prefix }}#materials">Материалы</a>
+            <a href="{{ prefix }}#about">Обо мне</a>
             <a href="{{ prefix }}#consultation">Консультация</a>
             <a href="{{ prefix }}#education">Образование</a>
-            <a href="{{ prefix }}#about">Обо мне</a>
+            <a href="{{ prefix }}#materials">Материалы</a>
             <a href="{{ prefix }}#faq">Частые вопросы</a>
         </nav>
         <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="topNav" aria-label="Меню">
@@ -122,6 +124,13 @@
     <div class="container">
         <p class="footer-heading">Буду рада знакомству и&nbsp;разговору</p>
         {{ contact_bar() }}
+        {%- if footer_topics %}
+        <nav class="footer-topics" aria-label="Темы">
+            {%- for link in footer_topics %}
+            <a href="{{ link.url }}">{{ link.text }}</a>
+            {%- endfor %}
+        </nav>
+        {%- endif %}
         <p class="footer-meta">
             <a href="/privacy.html">Политика конфиденциальности</a>
             <span class="footer-dot">&middot;</span>
@@ -133,9 +142,10 @@
 
 {# Карточка листа из data/materials.yaml — в «Материалах» на главной и в блоке
    листов на странице-подборке. with_id — id="list-..." для ссылок /#list-...
-   (только на главной); extra_link — ссылка extra_link_url/extra_link_text. #}
-{% macro material_card(item, with_id=true, extra_link=true) -%}
-<div class="material-card"{% if with_id %} id="{{ item.card_id }}"{% endif %}>
+   (только на главной); extra_link — ссылка extra_link_url/extra_link_text;
+   collapsible — лист не из избранных скрыт, пока «Материалы» свёрнуты. #}
+{% macro material_card(item, with_id=true, extra_link=true, collapsible=false) -%}
+<div class="material-card{% if collapsible and item.extra %} material-card--extra{% endif %}"{% if with_id %} id="{{ item.card_id }}"{% endif %}>
                 <div class="material-head">
                     <span class="material-icon">{{ document_icon() }}</span>
                     <p class="material-title">{{ item.title }}</p>

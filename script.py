@@ -45,6 +45,10 @@ MATERIALS_PATH = "data/materials.yaml"
 MATERIALS_SRC_DIR = "assets/materials"
 MATERIALS_DIR = os.path.join("public", "materials")
 MATERIALS_URL_PREFIX = "/materials"
+# Свёрнутые «Материалы» на главной: избранные листы (favorite: true), но не
+# больше MATERIALS_FAVORITES_MAX; без избранных — первые MATERIALS_COLLAPSED_DEFAULT.
+MATERIALS_COLLAPSED_DEFAULT = 3
+MATERIALS_FAVORITES_MAX = 4
 
 TOPICS_DIR = "data/topics"
 TOPIC_TEMPLATE = "topic.html.template"
@@ -55,6 +59,19 @@ STATI_DIR = "data/stati"
 ARTICLE_TEMPLATE = "article.html.template"
 STATI_HUB_PATH = "data/stati-hub.yaml"
 STATI_TEMPLATE = "stati.html.template"
+
+# Ссылки на тематические страницы в общем подвале (partials/icons.html ->
+# site_footer), в этом порядке. Страница, которой нет в data/topics/, в подвал
+# не попадает.
+FOOTER_TOPICS = [
+    ("Планирование беременности", "planirovanie-beremennosti"),
+    ("Бесплодие и диагнозы", "besplodie-i-diagnozy"),
+    ("ЭКО", "eko"),
+    ("Беременность", "beremennost"),
+    ("Потеря беременности", "poterya-beremennosti"),
+    ("Менопауза", "menopauza"),
+    ("Вдали от дома", "vdali-ot-doma"),
+]
 
 YOUTUBE_HOSTS = {
     "youtube.com", "www.youtube.com", "m.youtube.com",
@@ -272,11 +289,13 @@ def load_videos():
             )
         seen_ids[video_id] = label
 
+        # main.js экранирует текст видео, поэтому &nbsp; (например, перед тире
+        # в описании, скопированном из data/topics/) заменяем на сам символ.
         thumb_url = video_thumb(video_id)
         videos.append({
             "id": video_id,
-            "title": apply_nbsp(title.strip()),
-            "note": apply_nbsp(note.strip()) if isinstance(note, str) else "",
+            "title": apply_nbsp(title.strip().replace("&nbsp;", "\u00a0")),
+            "note": apply_nbsp(note.strip().replace("&nbsp;", "\u00a0")) if isinstance(note, str) else "",
             "isShorts": is_shorts_url(url),
             "thumb": thumb_url or f"{THUMB_URL_PREFIX}/{video_id}.jpg",
             "thumbOk": thumb_url is not None,
@@ -615,6 +634,19 @@ def load_materials():
             "extra_link_url": extra_link_url,
             "extra_link_text": apply_nbsp(extra_link_text),
         })
+
+    # extra: true — лист в свёрнутом виде скрыт, виден по кнопке
+    # «Показать все листы (N)».
+    favorites = [m for m in materials if m["favorite"]]
+    if len(favorites) > MATERIALS_FAVORITES_MAX:
+        print(
+            f"ПРЕДУПРЕЖДЕНИЕ в {MATERIALS_PATH}: favorite: true стоит у {len(favorites)} листов, "
+            f"а в свёрнутом виде на главной показываются только первые {MATERIALS_FAVORITES_MAX} из них."
+        )
+    visible = favorites[:MATERIALS_FAVORITES_MAX] if favorites else materials[:MATERIALS_COLLAPSED_DEFAULT]
+    visible_ids = {m["card_id"] for m in visible}
+    for m in materials:
+        m["extra"] = m["card_id"] not in visible_ids
 
     return materials, labels_order
 
@@ -1398,6 +1430,10 @@ education = load_education()
 materials, materials_labels_order = load_materials()
 topics = load_topics()
 practice_pages = load_practice_pages(materials)
+topic_slugs = {t["slug"] for t in topics}
+environment.globals["footer_topics"] = [
+    {"text": apply_nbsp(text), "url": f"/{slug}/"} for text, slug in FOOTER_TOPICS if slug in topic_slugs
+]
 stati_hub = load_stati_hub()
 video_articles = load_video_articles(settings["site_url"], [g["key"] for g in stati_hub["groups"]])
 
