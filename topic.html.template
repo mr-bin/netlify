@@ -109,6 +109,15 @@
     <div class="container">
         <h2 class="section-title">Видео</h2>
         {{ ui.topic_video(topic.video) }}
+        {%- if topic.all_articles_url %}
+        <p class="text-center mt-3 mb-0"><a href="{{ topic.all_articles_url }}">Все статьи по&nbsp;теме&nbsp;&rarr;</a></p>
+        {%- endif %}
+    </div>
+</section>
+{% elif topic.all_articles_url %}
+<section class="section">
+    <div class="container">
+        <p class="text-center mb-0"><a href="{{ topic.all_articles_url }}">Все статьи по&nbsp;теме&nbsp;&rarr;</a></p>
     </div>
 </section>
 {% endif %}

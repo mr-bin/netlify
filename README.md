@@ -22,6 +22,9 @@
   `more_lead` пишется «Продолжение серии — в видео»; без `video.url` строки
   нет); `faq.items[].more_video_url`/`more_video_title` — «Подробнее — в
   видео «…» →» в конце ответа.
+  `articles_group` — ключ группы из `data/stati-hub.yaml`: строка «Все статьи
+  по теме →» (на `/stati/#<ключ>`) в конце блока «Видео» (без видео — перед
+  FAQ), только когда в группе 2 и больше статей с `show: true`.
   Страница-подборка «Когда тревожно в ожидании» (`/trevoga-v-ozhidanii/`) —
   тоже файл в `data/topics/`, но с `type: practices` и своим шаблоном
   `practices.html.template` (см. `topics_readme.md`).
