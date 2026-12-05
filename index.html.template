@@ -31,6 +31,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <link rel="stylesheet" href="styles.css">
+    <script>document.documentElement.classList.add("js");</script>
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -115,6 +116,7 @@
             <a href="/menopauza/" class="topic-card topic-card--link"><span class="topic-card-row"><span class="dot"></span><h3 class="topic-card-title">Менопауза<span class="topic-card-sub">Перемены в&nbsp;теле и&nbsp;в&nbsp;ощущении себя</span></h3></span><span class="topic-card-more">Подробнее &rarr;</span></a>
             <div class="topic-card"><span class="dot"></span><h3 class="topic-card-title">Мужское бесплодие и&nbsp;переживания партнёра<span class="topic-card-sub">Диагноз, ЭКО, ожидание, потеря беременности</span></h3></div>
         </div>
+        <p class="topic-extra-link"><a href="/vdali-ot-doma/">Путь к&nbsp;материнству вдали от&nbsp;дома: поддержка, когда вы живёте в&nbsp;другой стране&nbsp;&rarr;</a></p>
         <p class="disclaimer">Психотерапия не&nbsp;заменяет медицинское лечение и&nbsp;работает как дополнение к&nbsp;наблюдению&nbsp;у&nbsp;врача.</p>
     </div>
 </section>
@@ -136,7 +138,7 @@
 </section>
 
 <!-- Video -->
-<section class="section section-alt" id="video">
+<section class="section" id="video">
     <div class="container">
         <h2 class="section-title">Видео</h2>
         <p class="section-lede">Знакомство и&nbsp;короткие видео о&nbsp;моей работе</p>
@@ -154,21 +156,24 @@
     </div>
 </section>
 
-<!-- Materials -->
-<section class="section" id="materials">
+<!-- About -->
+<section class="section section-alt" id="about">
     <div class="container">
-        <h2 class="section-title">Материалы</h2>
-        <p class="section-lede">Листы для самостоятельной работы. Можно распечатать или заполнять с&nbsp;телефона</p>
-        <div class="materials-filters" id="materialsFilters" hidden>
-            <div class="materials-filters-row" id="materialsFilterButtons" role="group" aria-label="Фильтр листов по меткам"></div>
-            <p class="visually-hidden" aria-live="polite" id="materialsFilterStatus"></p>
+        <h2 class="section-title">Обо мне</h2>
+        <div class="bio-body">
+            <p>Я психолог и&nbsp;работаю недирективно: это значит, что свою задачу я вижу в&nbsp;том, чтобы создать условия&nbsp;— <strong>безопасное и&nbsp;доверительное пространство</strong>, в&nbsp;котором вы смогли бы <strong>открыть себя</strong>.</p>
+            <p>Психология&nbsp;— моё второе образование. С&nbsp;2016 года я живу в&nbsp;Англии.</p>
+            <div class="bio-more" id="bioMore">
+                <p>По&nbsp;первому образованию я программист, и&nbsp;до&nbsp;декрета <strong>работала в&nbsp;IT</strong>. Затем какое-то время я была волонтёром в&nbsp;частной русской школе: сначала ассистентом, потом учителем.</p>
+                <p>У&nbsp;меня двое детей. И&nbsp;я хорошо понимаю, что <strong>быть мамой</strong>&nbsp;— это работа, которая требует умения и&nbsp;выносливости. Глядя на&nbsp;своих детей и&nbsp;на&nbsp;детей в&nbsp;школе, я стала интересоваться детской психологией. Читала Петрановскую, Млодик. Тогда я и&nbsp;решила стать психологом&nbsp;— мне захотелось сделать это своей миссией. Часто мы передаём детям то, что не&nbsp;успели прожить сами, как «горячую картошку» из&nbsp;поколения в&nbsp;поколение. Когда человек находит время разобраться в&nbsp;себе, он может остановить эту передачу и&nbsp;принести в&nbsp;свою семью больше спокойствия и&nbsp;уверенности.</p>
+                <p>Тема репродуктивной сферы мне близка как женщине и&nbsp;как маме. Я вижу, как важно не&nbsp;оставаться один на&nbsp;один с&nbsp;тревогой, ожиданием и&nbsp;потерями. Мне важно, чтобы было пространство, где можно не&nbsp;держаться и&nbsp;поделиться сомнениями и&nbsp;страхами. Поэтому я прошла обучение по&nbsp;репродуктивной психосоматике и&nbsp;хочу помогать в&nbsp;этом направлении.</p>
+                <p>Мне очень понятны переживания человека, который меняет страну, сталкивается со <strong>сменой окружения</strong>. Чувствует разочарование, тревогу: «Справлюсь я или нет? Правильным ли было это решение или стоило выбрать другую страну?» У&nbsp;человека происходит большая <strong>переоценка ценностей</strong>, заново приходится выстраивать свою личность&nbsp;— и&nbsp;я готова быть с&nbsp;вами в&nbsp;этом процессе. Я знаю, как непросто проходить через важные и&nbsp;уязвимые периоды жизни вдали от&nbsp;дома, в&nbsp;другой системе и&nbsp;на&nbsp;другом языке.</p>
+                <p>Мне интересно, как устроены люди, я внимательно слушаю и&nbsp;бережно отношусь к&nbsp;опыту другого. Мне важно, что он думает, чего боится, как у&nbsp;него складывается жизнь. И&nbsp;как психологу мне ценно увидеть то значимое, что порой скрыто за&nbsp;словами, и&nbsp;понять вас.</p>
+                <p>Я верю, что у&nbsp;каждого есть <strong>внутренние ресурсы</strong>, даже если сейчас их трудно почувствовать. Моя задача не&nbsp;подсказывать, как вам жить, а&nbsp;быть рядом и&nbsp;помогать услышать себя: что вы чувствуете, чего хотите, какое решение для вас верное. Не&nbsp;всегда получается изменить обстоятельства, но можно изменить отношение к&nbsp;ним, вернуть опору и&nbsp;ощущение «я живу свою жизнь», а&nbsp;не&nbsp;«мной живут».</p>
+                <p>Буду рада знакомству!</p>
+            </div>
+            <button class="bio-toggle js-only" type="button" id="bioToggle" aria-expanded="false" aria-controls="bioMore" data-label-more="Читать дальше" data-label-less="Свернуть">Читать дальше</button>
         </div>
-        <div class="materials-list" id="materialsList">
-            {% for item in materials %}
-            {{ ui.material_card(item) }}
-            {% endfor %}
-        </div>
-        <script type="application/json" id="materialsData">{{ materials_json }}</script>
     </div>
 </section>
 
@@ -182,14 +187,20 @@
             <p class="price-note">Стоимость одинакова для первой и для всех последующих сессий</p>
             <p><strong>Первая сессия</strong> представляет собой интервью-знакомство, где вы знакомитесь со мной, а я&nbsp;— с вами. Вы рассказываете о&nbsp;себе столько, сколько готовы, и&nbsp;мы решаем, подходим ли друг другу. Обязательств продолжать нет.</p>
             <p class="price-more">Подробнее&nbsp;— в&nbsp;<a href="/video/pervaya-vstrecha/">статье</a> и&nbsp;<a href="https://youtu.be/vS1httgjH-k" target="_blank" rel="noopener">видео</a> «Как проходит первая встреча с&nbsp;психологом» и&nbsp;в&nbsp;листе <a href="#list-k-pervoy-vstreche">«К&nbsp;первой встрече»</a>, который можно заполнить заранее.</p>
-            <p>Перед первой встречей я пришлю информированное согласие: в нём описано, как устроена работа, что происходит с вашими данными и где границы конфиденциальности. Прочитать его можно заранее, вопросы можно задать до встречи.</p>
+            <h3 class="zapis-steps-title">Как записаться</h3>
+            <ol class="zapis-steps">
+                <li><span class="zapis-step-title">Напишите мне</span>В&nbsp;Telegram, WhatsApp или на&nbsp;почту.</li>
+                <li><span class="zapis-step-title">Дождитесь ответа</span>Я отвечу в&nbsp;течение одного рабочего дня.</li>
+                <li><span class="zapis-step-title">Познакомьтесь с&nbsp;согласием</span>Перед первой встречей я пришлю информированное согласие: в&nbsp;нём описано, как устроена работа, что происходит с&nbsp;вашими данными и&nbsp;где границы конфиденциальности. Прочитать его можно заранее, вопросы можно задать до&nbsp;встречи.</li>
+                <li><span class="zapis-step-title">Встретимся в&nbsp;Google&nbsp;Meet</span>Встреча проходит онлайн, в&nbsp;согласованное время.</li>
+            </ol>
             <div class="callout">
                 <strong>Правило о&nbsp;24 часах:</strong> ваше время в&nbsp;моём расписании закреплено только за&nbsp;вами. Если вы отменяете или переносите встречу не&nbsp;менее чем за&nbsp;24 часа до&nbsp;её начала, перенос свободный. Если менее чем за&nbsp;24 часа, я прошу оплатить сессию: освободившееся время я уже не&nbsp;смогу предложить другому человеку.
                 <p class="mb-0" style="margin-top:.5rem;">Например, если встреча назначена на&nbsp;2&#8209;е число в&nbsp;10:00, отменить или перенести её без оплаты можно до&nbsp;10:00 1&#8209;го числа.</p>
             </div>
         </div>
         <div class="text-center mt-4">
-            {{ ui.cta_reveal("consultation-contacts") }}
+            {{ ui.cta_reveal("consultation-contacts", reply_note=false) }}
         </div>
     </div>
 </section>
@@ -237,7 +248,7 @@
         <p class="text-soft text-center" style="font-size:.85rem;max-width:620px;margin:0 auto 2.25rem;">Образование и&nbsp;аккредитации получены в&nbsp;России; в&nbsp;британских профессиональных организациях я не&nbsp;состою.</p>
 
         <p class="video-more-title text-center">Публикации и&nbsp;выступления</p>
-        <ol class="edu-timeline">
+        <ol class="edu-timeline" id="eduPubs">
             <li class="edu-timeline-item">
                 <span class="edu-timeline-dot"></span>
                 <span class="edu-timeline-year">2020</span>
@@ -246,21 +257,21 @@
                 <span class="text-soft" style="display:block;font-size:.85rem;">Статья · сборник «Психологические проблемы смысла жизни и&nbsp;акме»</span>
                 <a href="https://cyberleninka.ru/article/n/vozmozhnosti-logoterapii-pri-rabote-s-gorem" target="_blank" rel="noopener" style="display:inline-block;margin-top:.3rem;">Читать на КиберЛенинке ↗</a>
             </li>
-            <li class="edu-timeline-item">
+            <li class="edu-timeline-item edu-pub--extra">
                 <span class="edu-timeline-dot"></span>
                 <span class="edu-timeline-year">2023</span>
                 <span class="edu-timeline-text">Анализ мультфильма «Энканто» с&nbsp;точки зрения транзактного анализа</span>
                 <span class="text-soft" style="display:block;font-size:.85rem;margin-top:.15rem;">Доклад · онлайн-конференция ОППЛ, модальность «Транзактный анализ&nbsp;— Восточная версия»</span>
                 <a href="https://youtu.be/tGAzXHKkWys" target="_blank" rel="noopener" style="display:inline-block;margin-top:.3rem;">Смотреть доклад ↗</a>
             </li>
-            <li class="edu-timeline-item">
+            <li class="edu-timeline-item edu-pub--extra">
                 <span class="edu-timeline-dot"></span>
                 <span class="edu-timeline-year">2023</span>
                 <span class="edu-timeline-text">Мультфильм «Я краснею» и&nbsp;подростковый период через призму транзактного анализа</span>
                 <span class="text-soft" style="display:block;font-size:.85rem;margin-top:.15rem;">Доклад · Всемирный конгресс «Транзактный анализ&nbsp;— Восточная версия»</span>
                 <a href="https://youtu.be/dEFJDTIAcw0" target="_blank" rel="noopener" style="display:inline-block;margin-top:.3rem;">Смотреть доклад ↗</a>
             </li>
-            <li class="edu-timeline-item">
+            <li class="edu-timeline-item edu-pub--extra">
                 <span class="edu-timeline-dot"></span>
                 <span class="edu-timeline-year">2025</span>
                 <span class="edu-timeline-text">Семейный сценарий Дома Guerlain через призму транзактного анализа</span>
@@ -268,6 +279,11 @@
                 <a href="https://youtu.be/V4e5ps5a244" target="_blank" rel="noopener" style="display:inline-block;margin-top:.3rem;">Смотреть доклад ↗</a>
             </li>
         </ol>
+        <div class="text-center js-only">
+            <button class="bio-toggle" type="button" id="eduPubsToggle" aria-expanded="false" aria-controls="eduPubs" data-label-more="Показать все" data-label-less="Свернуть">
+                Показать все
+            </button>
+        </div>
 
         <p class="video-more-title text-center" style="margin-top:2.25rem;margin-bottom:.2rem;">Дипломы и сертификаты</p>
         <p class="text-center text-soft mb-3" style="font-size:.9rem;">Нажмите, чтобы увеличить</p>
@@ -288,22 +304,28 @@
     </div>
 </section>
 
-<!-- About -->
-<section class="section" id="about">
-    <div class="container text-center">
-        <button class="bio-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#bioBody" aria-expanded="false" aria-controls="bioBody">
-            + Подробнее обо мне
-        </button>
-        <div class="collapse bio-body text-start" id="bioBody">
-            <p>Я психолог и&nbsp;работаю недирективно: это значит, что свою задачу я вижу в&nbsp;том, чтобы создать условия&nbsp;— <strong>безопасное и&nbsp;доверительное пространство</strong>, в&nbsp;котором вы смогли бы <strong>открыть себя</strong>.</p>
-            <p>Психология&nbsp;— моё второе образование. А&nbsp;по&nbsp;первому образованию я программист, и&nbsp;до&nbsp;декрета <strong>работала в&nbsp;IT</strong>. Затем какое-то время я была волонтёром в&nbsp;частной русской школе: сначала ассистентом, потом учителем.</p>
-            <p>У&nbsp;меня двое детей. И&nbsp;я хорошо понимаю, что <strong>быть мамой</strong>&nbsp;— это работа, которая требует умения и&nbsp;выносливости. Глядя на&nbsp;своих детей и&nbsp;на&nbsp;детей в&nbsp;школе, я стала интересоваться детской психологией. Читала Петрановскую, Млодик. Тогда я и&nbsp;решила стать психологом&nbsp;— мне захотелось сделать это своей миссией. Часто мы передаём детям то, что не&nbsp;успели прожить сами, как «горячую картошку» из&nbsp;поколения в&nbsp;поколение. Когда человек находит время разобраться в&nbsp;себе, он может остановить эту передачу и&nbsp;принести в&nbsp;свою семью больше спокойствия и&nbsp;уверенности.</p>
-            <p>Тема репродуктивной сферы мне близка как женщине и&nbsp;как маме. Я вижу, как важно не&nbsp;оставаться один на&nbsp;один с&nbsp;тревогой, ожиданием и&nbsp;потерями. Мне важно, чтобы было пространство, где можно не&nbsp;держаться и&nbsp;поделиться сомнениями и&nbsp;страхами. Поэтому я прошла обучение по&nbsp;репродуктивной психосоматике и&nbsp;хочу помогать в&nbsp;этом направлении.</p>
-            <p>С&nbsp;2016 года я живу в&nbsp;Англии. И&nbsp;мне очень понятны переживания человека, который меняет страну, сталкивается со <strong>сменой окружения</strong>. Чувствует разочарование, тревогу: «Справлюсь я или нет? Правильным ли было это решение или стоило выбрать другую страну?» У&nbsp;человека происходит большая <strong>переоценка ценностей</strong>, заново приходится выстраивать свою личность&nbsp;— и&nbsp;я готова быть с&nbsp;вами в&nbsp;этом процессе. Я знаю, как непросто проходить через важные и&nbsp;уязвимые периоды жизни вдали от&nbsp;дома, в&nbsp;другой системе и&nbsp;на&nbsp;другом языке.</p>
-            <p>Мне интересно, как устроены люди, я внимательно слушаю и&nbsp;бережно отношусь к&nbsp;опыту другого. Мне важно, что он думает, чего боится, как у&nbsp;него складывается жизнь. И&nbsp;как психологу мне ценно увидеть то значимое, что порой скрыто за&nbsp;словами, и&nbsp;понять вас.</p>
-            <p>Я верю, что у&nbsp;каждого есть <strong>внутренние ресурсы</strong>, даже если сейчас их трудно почувствовать. Моя задача не&nbsp;подсказывать, как вам жить, а&nbsp;быть рядом и&nbsp;помогать услышать себя: что вы чувствуете, чего хотите, какое решение для вас верное. Не&nbsp;всегда получается изменить обстоятельства, но можно изменить отношение к&nbsp;ним, вернуть опору и&nbsp;ощущение «я живу свою жизнь», а&nbsp;не&nbsp;«мной живут».</p>
-            <p>Буду рада знакомству!</p>
+<!-- Materials -->
+<section class="section" id="materials">
+    <div class="container">
+        <h2 class="section-title">Материалы</h2>
+        <p class="section-lede">Листы для самостоятельной работы. Можно распечатать или заполнять с&nbsp;телефона</p>
+        <div class="materials-filters" id="materialsFilters" hidden>
+            <div class="materials-filters-row" id="materialsFilterButtons" role="group" aria-label="Фильтр листов по меткам"></div>
+            <p class="visually-hidden" aria-live="polite" id="materialsFilterStatus"></p>
         </div>
+        <div class="materials-list" id="materialsList">
+            {% for item in materials %}
+            {{ ui.material_card(item, collapsible=true) }}
+            {% endfor %}
+        </div>
+        {% if materials|selectattr("extra")|list %}
+        <div class="text-center mt-3 js-only" id="materialsMoreWrap">
+            <button class="bio-toggle" type="button" id="materialsToggle" aria-expanded="false" aria-controls="materialsList" data-label-more="Показать все листы&nbsp;({{ materials|length }})" data-label-less="Свернуть">
+                Показать все листы&nbsp;({{ materials|length }})
+            </button>
+        </div>
+        {% endif %}
+        <script type="application/json" id="materialsData">{{ materials_json }}</script>
     </div>
 </section>
 

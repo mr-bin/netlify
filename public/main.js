@@ -58,6 +58,8 @@
 
     setupExpandable("eduTimelineToggle");
     setupExpandable("eduDocsToggle");
+    setupExpandable("eduPubsToggle");
+    setupExpandable("bioToggle");
 })();
 
 (function () {
@@ -291,6 +293,24 @@
         return "листов";
     }
 
+    // ---- Свёрнутый список: видны избранные листы, остальные (material-card--extra) —
+    // по кнопке «Показать все листы (N)». Работает и при FILTERS_ENABLED = false.
+    var moreWrap = document.getElementById("materialsMoreWrap");
+    var moreBtn = document.getElementById("materialsToggle");
+    var expanded = false;
+
+    function setExpanded(value) {
+        expanded = value;
+        list.classList.toggle("is-expanded", expanded);
+        if (!moreBtn) return;
+        moreBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+        moreBtn.textContent = moreBtn.getAttribute(expanded ? "data-label-less" : "data-label-more");
+    }
+
+    if (moreBtn) {
+        moreBtn.addEventListener("click", function () { setExpanded(!expanded); });
+    }
+
     // ---- Фильтры по меткам ----
     var filtersWrap = document.getElementById("materialsFilters");
     var buttonsRow = document.getElementById("materialsFilterButtons");
@@ -307,6 +327,11 @@
                 btn.setAttribute("aria-pressed", isActive ? "true" : "false");
             });
         }
+
+        // Пока выбрана метка, ищем по всем листам и прячем кнопку раскрытия;
+        // «Все» возвращает прежнее состояние (свёрнуто или раскрыто).
+        list.classList.toggle("is-filtering", !!activeFilter);
+        if (moreWrap) moreWrap.hidden = !!activeFilter;
 
         var visibleCount = 0;
         Object.keys(cards).forEach(function (id) {
@@ -372,6 +397,9 @@
 
         if (activeFilter && card.labels.indexOf(activeFilter) === -1) {
             applyFilter(null);
+        }
+        if (!activeFilter && !expanded && card.el.classList.contains("material-card--extra")) {
+            setExpanded(true);
         }
 
         card.el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });

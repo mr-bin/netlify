@@ -89,6 +89,11 @@ a:hover { color: var(--color-accent); }
 
 .narrow { max-width: 760px; margin-left: auto; margin-right: auto; }
 
+/* Свёрнутые блоки главной («Обо мне», публикации, «Материалы») прячутся,
+   только когда работает JS (класс js ставит скрипт в <head>): без JS весь
+   текст виден, а кнопки раскрытия не показываются. */
+html:not(.js) .js-only { display: none; }
+
 /* ---- Top bar ---- */
 .top-bar {
     position: fixed;
@@ -397,6 +402,20 @@ a:hover { color: var(--color-accent); }
     font-feature-settings: "lnum" 1;
 }
 
+/* Строка-ссылка под карточками «С чем можно прийти» */
+.topic-extra-link {
+    max-width: 640px;
+    margin: 1.5rem auto 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+}
+.topic-extra-link a { text-decoration: none; }
+.topic-extra-link a:hover { text-decoration: underline; }
+
 .simple-list {
     max-width: 700px;
     margin: 0 auto;
@@ -647,6 +666,8 @@ a.video-play-btn { text-decoration: none; }
     transition: background-color .4s ease, border-color .4s ease;
 }
 .material-card--hidden { display: none; }
+/* Пока выбрана метка-фильтр (is-filtering), видны все подходящие листы. */
+.js .materials-list:not(.is-expanded):not(.is-filtering) .material-card--extra { display: none; }
 .material-card.is-highlighted {
     border-color: var(--color-accent);
     background-color: var(--color-accent-soft);
@@ -748,6 +769,55 @@ a.video-play-btn { text-decoration: none; }
 }
 .callout strong { color: var(--color-sage-dark); }
 
+/* «Как записаться» в блоке консультации: шаги столбиком с номерами */
+.zapis-steps-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.25rem;
+    text-align: left;
+    margin: 1.5rem 0 .75rem;
+}
+.zapis-steps {
+    list-style: none;
+    counter-reset: zapis-step;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+}
+.zapis-steps li {
+    counter-increment: zapis-step;
+    position: relative;
+    padding-left: 2.6rem;
+    margin-bottom: .9rem;
+    font-size: .9375rem;
+    color: var(--color-text-soft);
+}
+.zapis-steps li:last-child { margin-bottom: 0; }
+.zapis-steps li::before {
+    content: counter(zapis-step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1.9rem;
+    height: 1.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+}
+.zapis-step-title {
+    display: block;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: .1rem;
+}
+
 /* ---- Education ---- */
 .edu-stats {
     display: flex;
@@ -812,6 +882,7 @@ a.video-play-btn { text-decoration: none; }
     font-size: .9rem;
 }
 #eduTimeline.is-expanded + .edu-timeline-more .edu-timeline-summary { display: none; }
+.js #eduPubs:not(.is-expanded) .edu-pub--extra { display: none; }
 
 .edu-status-list {
     max-width: 620px;
@@ -915,6 +986,8 @@ a.video-play-btn { text-decoration: none; }
 }
 .bio-body { max-width: 760px; margin: 1rem auto 0; }
 .bio-body p { margin-bottom: 1rem; }
+.bio-body .bio-toggle { margin: 0; }
+.js .bio-more:not(.is-expanded) { display: none; }
 
 /* ---- FAQ (native details/summary) ---- */
 .faq-list details {
@@ -994,6 +1067,25 @@ a.video-play-btn { text-decoration: none; }
 .footer-meta a:hover { color: var(--color-accent-dark); }
 .footer-dot { margin: 0 .5rem; }
 .footer-copy { white-space: nowrap; }
+.footer-topics {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 1.25rem;
+    max-width: 760px;
+    margin: 1.5rem auto 0;
+}
+.footer-topics a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text-soft);
+    font-size: .95rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
+    text-underline-offset: 3px;
+}
+.footer-topics a:hover { color: var(--color-accent-dark); text-decoration-color: currentColor; }
 
 /* ---- Privacy page ---- */
 .legal-page { padding: 7rem 0 4rem; }
