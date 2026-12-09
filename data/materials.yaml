@@ -162,7 +162,7 @@ materials:
     description: "Бланк решения: дать чувствам выход, услышать три части и назначить срок, когда пересмотреть"
     pages: 4
     file: "pauza-ili-popytka.pdf"
-    video_url: ""
+    video_url: "https://youtu.be/fssSpHovqV8"
     labels: 
       - "Перед решением"
     favorite: false
