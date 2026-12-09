@@ -110,7 +110,7 @@ materials:
     description: "Увидеть, как распределены силы, время и внимание сейчас и как хотелось бы, и наметить маленькие шаги"
     pages: 3
     file: "krugovaya-diagramma.pdf"
-    video_url: ""
+    video_url: "https://youtu.be/accCO0kdlZc"
     labels:
       - "Лучше узнать себя"
     favorite: false
