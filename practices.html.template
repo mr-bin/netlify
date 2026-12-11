@@ -95,6 +95,19 @@
 </section>
 {% endif %}
 
+{%- if topic.wait_video %}
+<section class="section section-alt">
+    <div class="container">
+        {%- if topic.wait_video.heading %}
+        <h2 class="section-title">{{ topic.wait_video.heading }}</h2>
+        {%- endif %}
+        <div class="practice-video">
+            {{ ui.topic_video(topic.wait_video.video) }}
+        </div>
+    </div>
+</section>
+{%- endif %}
+
 {% if topic.warm_blanket %}
 <section class="section topic-section-sage"{% if topic.warm_blanket.id %} id="{{ topic.warm_blanket.id }}"{% endif %}>
     <div class="container">
