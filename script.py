@@ -952,6 +952,8 @@ def _practice_video(block, label, where):
         "thumb": video_thumb(video_id),
         "title": _practice_text(block.get("title")),
         "description": _practice_text(block.get("description")),
+        # article — адрес статьи к видео: строка «Прочитать текстом →».
+        "article": (block.get("article") or "").strip(),
     }
 
 
@@ -1056,6 +1058,13 @@ def load_practice_pages(materials):
                 "situations": situations,
                 "footnote": _practice_text(practices.get("footnote")),
             }
+
+        # Отдельное видео между практиками и «Тёплым одеялом»; пустой
+        # video.url — блока нет целиком, вместе с заголовком.
+        wait_video = raw.get("wait_video") or {}
+        video = _practice_video(wait_video.get("video"), label, "wait_video.video")
+        if video:
+            page["wait_video"] = {"heading": _practice_text(wait_video.get("heading")), "video": video}
 
         blanket = raw.get("warm_blanket") or {}
         if (blanket.get("heading") or "").strip():
@@ -1467,6 +1476,14 @@ for topic in topics:
     for field, article in article_links:
         if article and article not in article_urls:
             print(f"ПРЕДУПРЕЖДЕНИЕ в data/topics/{topic['slug']}.yaml: {field} ({article}) — "
+                  f"такой статьи нет (или у неё show: false). Ссылка на статью ведёт в никуда.")
+
+for page in practice_pages:
+    for field, block in (("intro.video", page.get("intro")), ("wait_video.video", page.get("wait_video")),
+                         ("warm_blanket.video", page.get("warm_blanket"))):
+        article = ((block or {}).get("video") or {}).get("article")
+        if article and article not in article_urls:
+            print(f"ПРЕДУПРЕЖДЕНИЕ в data/topics/{page['slug']}.yaml: {field}.article ({article}) — "
                   f"такой статьи нет (или у неё show: false). Ссылка на статью ведёт в никуда.")
 
 # Карточки на /stati/: группы в порядке data/stati-hub.yaml, внутри группы —
