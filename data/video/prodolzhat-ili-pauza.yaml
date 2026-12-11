@@ -28,7 +28,7 @@
 #    duration.
 # 4. Неразрывные пробелы (после предлогов и перед тире) сайт ставит сам.
 #
-show: show   # видео ещё не вышло; при выходе — true и заполнить video_url, upload_date, duration
+show: true   # видео ещё не вышло; при выходе — true и заполнить video_url, upload_date, duration
 crumb: "Продолжать или взять паузу?"
 parent:
   name: "ЭКО"
