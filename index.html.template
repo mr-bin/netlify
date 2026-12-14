@@ -280,8 +280,8 @@
             </li>
         </ol>
         <div class="text-center js-only">
-            <button class="bio-toggle" type="button" id="eduPubsToggle" aria-expanded="false" aria-controls="eduPubs" data-label-more="Показать все" data-label-less="Свернуть">
-                Показать все
+            <button class="bio-toggle" type="button" id="eduPubsToggle" aria-expanded="false" aria-controls="eduPubs" data-label-more="Показать все&nbsp;(4)" data-label-less="Свернуть">
+                Показать все&nbsp;(4)
             </button>
         </div>
 
@@ -296,8 +296,8 @@
         </div>
         {% if edu_documents|length > edu_documents_visible %}
         <div class="text-center mt-3">
-            <button class="bio-toggle" type="button" id="eduDocsToggle" aria-expanded="false" aria-controls="eduDocGrid" data-label-more="Показать все документы" data-label-less="Свернуть">
-                Показать все документы
+            <button class="bio-toggle" type="button" id="eduDocsToggle" aria-expanded="false" aria-controls="eduDocGrid" data-label-more="Показать все документы&nbsp;({{ edu_documents|length }})" data-label-less="Свернуть">
+                Показать все документы&nbsp;({{ edu_documents|length }})
             </button>
         </div>
         {% endif %}
