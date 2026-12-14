@@ -883,6 +883,7 @@ a.video-play-btn { text-decoration: none; }
 }
 #eduTimeline.is-expanded + .edu-timeline-more .edu-timeline-summary { display: none; }
 .js #eduPubs:not(.is-expanded) .edu-pub--extra { display: none; }
+.js #eduPubs { margin-bottom: 1rem; }
 
 .edu-status-list {
     max-width: 620px;
