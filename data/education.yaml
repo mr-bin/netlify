@@ -334,6 +334,15 @@ timeline:
     author: "Г. А. Макарова"
     show: true
 
+  - year: "2026"
+    title: "Level 2 Certificate in Counselling Skills (навыки консультирования)"
+    kind: "Сертификат"
+    hours: ""
+    author: "CPCAB, Counselling & Psychotherapy Central Awarding Body, Великобритания. Курс проходила в Astranti Connect"
+    note: "Регулируемая квалификация начального уровня (Ofqual, уровень 2, 17 кредитов), признана NCPS. Основы навыков консультирования"
+    show: true
+    featured: false
+
 # ----------------------------------------------------------------------------
 # 2) ЧЛЕНСТВА И АККРЕДИТАЦИИ
 # ----------------------------------------------------------------------------
@@ -437,6 +446,10 @@ documents:
 
   - file: "oppl-deystvitelnyy-chlen.jpg"
     caption: "Действительный член ОППЛ, действителен до 2028"
+    show: true
+
+  - file: "counselling-skills-l2-cpcab.jpg"
+    caption: "Сертификат Level 2 Certificate in Counselling Skills, CPCAB (Великобритания), 2026"
     show: true
 
 # ----------------------------------------------------------------------------
