@@ -44,6 +44,12 @@
             <h2 class="article-heading">{{ section.heading }}</h2>
             {% for p in section.paragraphs %}
             <p>{{ p }}</p>
+            {%- for fig in (section.figures or {}).get(loop.index, ()) %}
+            <figure class="article-figure">
+                <img src="{{ fig.src }}" alt="{{ fig.alt }}" width="{{ fig.width }}" height="{{ fig.height }}" loading="lazy" decoding="async">
+                <figcaption class="article-video-caption">{{ fig.caption }}</figcaption>
+            </figure>
+            {%- endfor %}
             {% endfor %}
             {% endfor %}
         </article>

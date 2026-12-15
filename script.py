@@ -1106,7 +1106,7 @@ ARTICLE_KEYS = {
     "show", "crumb", "parent", "title", "description", "h1", "intro",
     "video_url", "video_name", "video_description", "upload_date", "duration",
     "video_caption", "sections", "end_heading", "related", "cta",
-    "card_text", "card_title", "topic", "published",
+    "card_text", "card_title", "topic", "published", "figures",
 }
 ARTICLE_REQUIRED = ("crumb", "title", "description", "h1", "sections", "card_text", "topic")
 # Папки статей: (папка, начало адреса, название в сообщениях сборки,
@@ -1130,6 +1130,101 @@ DURATION_RE = re.compile(r"^P(?:\d+D)?(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+S)?)?$")
 # Тире после пробела в тексте статьи — неразрывный пробел перед ним, чтобы
 # тире не начинало строку (на тематических страницах его ставят вручную).
 DASH_RE = re.compile(r" +—")
+
+
+# Схемы в тексте статьи (figures): файл лежит на самом сайте, в public/
+# (например public/resources/figures/tri-chasti.svg → src "/resources/figures/tri-chasti.svg").
+FIGURE_KEYS = {"src", "alt", "caption", "after", "width", "height"}
+FIGURE_EXTS = (".svg", ".png", ".webp")
+SVG_SIZE_RE = re.compile(r'<svg\b[^>]*>', re.S)
+
+
+def _figure_size(path):
+    """Размеры картинки в пикселях: у SVG — width/height или viewBox, у PNG/WebP — из файла."""
+    if path.endswith(".svg"):
+        with open(path, encoding="utf-8") as f:
+            tag = SVG_SIZE_RE.search(f.read())
+        tag = tag.group(0) if tag else ""
+        attrs = dict(re.findall(r'\b(width|height|viewBox)="([^"]*)"', tag))
+        try:
+            return (round(float(attrs["width"].removesuffix("px"))),
+                    round(float(attrs["height"].removesuffix("px"))))
+        except (KeyError, ValueError):
+            pass
+        box = attrs.get("viewBox", "").replace(",", " ").split()
+        if len(box) == 4:
+            return round(float(box[2])), round(float(box[3]))
+        return None
+    with Image.open(path) as img:
+        return img.size
+
+
+def _article_figures(raw, sections, label):
+    """figures: [{src, alt, caption, after: {section, paragraph}, width?, height?}].
+    Схема встаёт после абзаца номер paragraph (считая с 1) в разделе с заголовком
+    section — так привязка не сбивается, если поменять порядок абзацев в других
+    разделах. Возвращает {номер раздела: {номер абзаца: [схемы]}}."""
+    placed = {}
+    for i, fig in enumerate(raw.get("figures") or [], start=1):
+        where = f"figures[{i}]"
+        if not isinstance(fig, dict):
+            raise SystemExit(f"ОШИБКА в {label}: схема №{i} в figures должна быть блоком с src, alt, caption и after.")
+        _warn_unknown_keys(fig, FIGURE_KEYS, label, f"{where}.")
+        for key in ("src", "alt", "caption", "after"):
+            if not str(fig.get(key) or "").strip():
+                raise SystemExit(
+                    f"ОШИБКА в {label}: у схемы №{i} в figures не заполнено поле {key}. "
+                    f"Без описания (alt) и подписи (caption) схему не выводим."
+                )
+        src = str(fig["src"]).strip()
+        path = os.path.join("public", src.lstrip("/"))
+        if not src.startswith("/") or not src.lower().endswith(FIGURE_EXTS):
+            raise SystemExit(
+                f"ОШИБКА в {label}: src схемы №{i} ({src}) — путь к файлу на сайте, начинается с «/» "
+                f"и заканчивается на .svg, .png или .webp, например \"/resources/figures/tri-chasti.svg\"."
+            )
+        if not os.path.isfile(path):
+            raise SystemExit(f"ОШИБКА в {label}: файла схемы №{i} нет — ожидается {path}.")
+
+        after = fig["after"]
+        if not isinstance(after, dict) or not str(after.get("section") or "").strip() or not after.get("paragraph"):
+            raise SystemExit(
+                f"ОШИБКА в {label}: after у схемы №{i} — заголовок раздела и номер абзаца в нём, например:\n"
+                f"    after:\n      section: \"Три части за столом переговоров\"\n      paragraph: 3"
+            )
+        _warn_unknown_keys(after, {"section", "paragraph"}, label, f"{where}.after.")
+        heading = _article_text(str(after["section"]))
+        index = next((n for n, sec in enumerate(sections) if sec["heading"] == heading), None)
+        if index is None:
+            raise SystemExit(
+                f"ОШИБКА в {label}: раздела «{after['section']}» (after у схемы №{i}) нет в sections — "
+                f"заголовок нужно скопировать точно."
+            )
+        count = len(sections[index]["paragraphs"])
+        paragraph = after["paragraph"]
+        if not isinstance(paragraph, int) or isinstance(paragraph, bool) or not 1 <= paragraph <= count:
+            raise SystemExit(
+                f"ОШИБКА в {label}: paragraph у схемы №{i} ({paragraph}) — номер абзаца от 1 до {count} "
+                f"в разделе «{after['section']}»."
+            )
+
+        width, height = fig.get("width"), fig.get("height")
+        if not width or not height:
+            size = _figure_size(path)
+            if not size:
+                raise SystemExit(
+                    f"ОШИБКА в {label}: не получилось узнать размеры схемы №{i} ({src}) — "
+                    f"укажите width и height в пикселях."
+                )
+            width, height = size
+        placed.setdefault(index, {}).setdefault(paragraph, []).append({
+            "src": html.escape(src),
+            "alt": html.escape(_plain(fig["alt"])),
+            "caption": _article_text(str(fig["caption"])),
+            "width": int(width),
+            "height": int(height),
+        })
+    return placed
 
 
 def _article_text(text):
@@ -1294,6 +1389,8 @@ def load_video_articles(site_url, topic_keys):
                 if not heading or not paragraphs:
                     raise SystemExit(f"ОШИБКА в {label}: у раздела №{i} в sections не указан heading или paragraphs.")
                 sections.append({"heading": _article_text(heading), "paragraphs": paragraphs})
+            for index, figures in _article_figures(raw, sections, label).items():
+                sections[index]["figures"] = figures
 
             related = []
             for i, rel in enumerate(raw.get("related") or [], start=1):
