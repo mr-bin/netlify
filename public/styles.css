@@ -1586,6 +1586,9 @@ a.video-play-btn { text-decoration: none; }
     margin: 2.25rem 0 1rem;
 }
 .article-video + .article-heading { margin-top: 0; }
+/* Схема в тексте статьи (figures): по центру колонки, на телефоне во всю ширину. */
+.article-figure { margin: 2rem 0; text-align: center; }
+.article-figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 
 .article-end p { margin: 0 0 1rem; }
 .article-end .article-cta-lead { margin-top: 1.75rem; }
