@@ -1,6 +1,6 @@
 # Статья к видео. Адрес: /video/prosto-rasslabsya/ — после публикации не меняем.
 # show: false — страница не собирается, в sitemap и на /stati/ её нет.
-show: false
+show: true
 crumb: "Просто расслабься"
 parent:
   name: "Планирование беременности"
