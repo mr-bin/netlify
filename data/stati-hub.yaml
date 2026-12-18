@@ -38,5 +38,7 @@ groups:
     heading: "Вдали от дома"
   - key: "anxiety"
     heading: "Тревога в ожидании"
+  - key: "body"
+    heading: "Тело и ощущение себя в теле"
   - key: "first-meeting"
     heading: "Первая встреча с психологом"
