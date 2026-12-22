@@ -290,3 +290,6 @@ public/stati/
 
 # служебные файлы macOS
 .DS_Store
+
+# инструкция для Claude — только локально
+claude.md
