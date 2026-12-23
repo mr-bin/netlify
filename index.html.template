@@ -186,7 +186,7 @@
             <p class="price-amount">£{{ price["gbp"] }}</p>
             <p class="price-note">Стоимость одинакова для первой и для всех последующих сессий</p>
             <p><strong>Первая сессия</strong> представляет собой интервью-знакомство, где вы знакомитесь со мной, а я&nbsp;— с вами. Вы рассказываете о&nbsp;себе столько, сколько готовы, и&nbsp;мы решаем, подходим ли друг другу. Обязательств продолжать нет.</p>
-            <p class="price-more">Подробнее&nbsp;— в&nbsp;<a href="/video/pervaya-vstrecha/">статье</a> и&nbsp;<a href="https://youtu.be/vS1httgjH-k" target="_blank" rel="noopener">видео</a> «Как проходит первая встреча с&nbsp;психологом» и&nbsp;в&nbsp;листе <a href="#list-k-pervoy-vstreche">«К&nbsp;первой встрече»</a>, который можно заполнить заранее.</p>
+            <p class="price-more">Подробнее&nbsp;— в&nbsp;<a href="/video/pervaya-vstrecha/">статье</a> и&nbsp;<a href="https://youtu.be/vS1httgjH-k" target="_blank" rel="noopener">видео</a> «Как проходит первая встреча с&nbsp;психологом: 3&nbsp;вопроса, рисунки и&nbsp;о&nbsp;чём можно молчать» и&nbsp;в&nbsp;листе <a href="#list-k-pervoy-vstreche">«К&nbsp;первой встрече»</a>, который можно заполнить заранее.</p>
             <h3 class="zapis-steps-title">Как записаться</h3>
             <ol class="zapis-steps">
                 <li><span class="zapis-step-title">Напишите мне</span>В&nbsp;Telegram, WhatsApp или на&nbsp;почту.</li>
