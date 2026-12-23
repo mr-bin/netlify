@@ -111,6 +111,45 @@ def ru_date(d):
     return f"{d.day} {RU_MONTHS[d.month - 1]} {d.year}"
 
 
+def _s(block, key):
+    """Строковое поле блока без пробелов по краям; нет поля — пустая строка."""
+    return (block.get(key) or "").strip()
+
+
+def _read_yaml(path, not_dict_message):
+    """Читает YAML-файл данных. Нет файла или он повреждён — сборка
+    останавливается понятной ошибкой; not_dict_message — текст ошибки, если
+    в файле не блок с полями."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            raw = yaml.load(f, Loader=SafeLoader)
+    except FileNotFoundError:
+        raise SystemExit(f"ОШИБКА в {path}: файл не найден.")
+    except yaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None)
+        where = f" (примерно строка {mark.line + 1})" if mark else ""
+        raise SystemExit(
+            f"ОШИБКА в {path}: файл повреждён{where} — {e}. "
+            f"Скорее всего, рядом пропущен отступ, двоеточие или кавычка."
+        )
+    if not isinstance(raw, dict):
+        raise SystemExit(not_dict_message)
+    return raw
+
+
+def _script_json(data, **kwargs):
+    """JSON для вставки в <script>: «</» экранируется, чтобы не закрыть тег."""
+    return json.dumps(data, ensure_ascii=False, **kwargs).replace("</", "<\\/")
+
+
+def _youtube_id_or_exit(url, message):
+    """ID видео по ссылке YouTube; не распознаётся — сборка останавливается с message."""
+    video_id = extract_youtube_id(url)
+    if not video_id:
+        raise SystemExit(message)
+    return video_id
+
+
 def apply_nbsp(text):
     """Расставляет неразрывные пробелы в обычном тексте без ручной разметки:
     после инициалов, между числом и "ч", после коротких предлогов/союзов."""
@@ -122,15 +161,16 @@ def apply_nbsp(text):
     return text
 
 
-# Выделение в плашках первого экрана (settings.yaml -> hero_stats): **текст**.
-HERO_STAT_STRONG_RE = re.compile(r"\*\*(.+?)\*\*")
+# Выделение **текст** → <strong>: плашки первого экрана (settings.yaml -> hero_stats)
+# и текст страниц-подборок.
+STRONG_RE = re.compile(r"\*\*(.+?)\*\*")
 
 
 def hero_stat_html(text, stats):
     """Плашка первого экрана: подставляет цифры из stats ({sessions} и т. п.),
     расставляет неразрывные пробелы и превращает **текст** в <strong>."""
     text = apply_nbsp(text.format(**stats))
-    return HERO_STAT_STRONG_RE.sub(r"<strong>\1</strong>", text)
+    return STRONG_RE.sub(r"<strong>\1</strong>", text)
 
 
 def _topic_typography(text):
@@ -277,12 +317,9 @@ def load_videos():
                 f"ОШИБКА в {VIDEOS_PATH}: у {label} (ссылка: {url}) не указано название (\"title\")."
             )
 
-        video_id = extract_youtube_id(url)
-        if not video_id:
-            raise SystemExit(
-                f"ОШИБКА в {VIDEOS_PATH}: у {label} «{title}» не получилось распознать ссылку на YouTube "
-                f"({url}). Проверьте, что это правильная ссылка на видео или Shorts, скопированная из YouTube."
-            )
+        video_id = _youtube_id_or_exit(
+            url, f"ОШИБКА в {VIDEOS_PATH}: у {label} «{title}» не получилось распознать ссылку на YouTube "
+                 f"({url}). Проверьте, что это правильная ссылка на видео или Shorts, скопированная из YouTube.")
         if video_id in seen_ids:
             raise SystemExit(
                 f"ОШИБКА в {VIDEOS_PATH}: одно и то же видео указано дважды — {label} и {seen_ids[video_id]}."
@@ -307,12 +344,7 @@ def load_videos():
 
     initial_main_id = featured_ids[0] if featured_ids else videos[0]["id"]
 
-    videos_json = json.dumps(
-        {"initialMainId": initial_main_id, "videos": videos},
-        ensure_ascii=False,
-    ).replace("</", "<\\/")
-
-    return videos_json
+    return _script_json({"initialMainId": initial_main_id, "videos": videos})
 
 
 def process_document_image(file_name, src_path):
@@ -362,24 +394,8 @@ def _compose_timeline_meta(kind, author, hours):
 
 
 def load_education():
-    try:
-        with open(EDUCATION_PATH, "r", encoding="utf-8") as f:
-            raw = yaml.load(f, Loader=SafeLoader)
-    except FileNotFoundError:
-        raise SystemExit(f"ОШИБКА в {EDUCATION_PATH}: файл не найден.")
-    except yaml.YAMLError as e:
-        mark = getattr(e, "problem_mark", None)
-        where = f" (примерно строка {mark.line + 1})" if mark else ""
-        raise SystemExit(
-            f"ОШИБКА в {EDUCATION_PATH}: файл повреждён{where} — {e}. "
-            f"Скорее всего, рядом пропущен отступ, двоеточие или кавычка."
-        )
-
-    if not isinstance(raw, dict):
-        raise SystemExit(
-            f"ОШИБКА в {EDUCATION_PATH}: файл должен содержать три раздела — "
-            f"timeline, memberships, documents."
-        )
+    raw = _read_yaml(EDUCATION_PATH, f"ОШИБКА в {EDUCATION_PATH}: файл должен содержать три раздела — "
+                                     f"timeline, memberships, documents.")
 
     display_cfg = raw.get("display") or {}
     if not isinstance(display_cfg, dict):
@@ -416,10 +432,10 @@ def load_education():
                 f"ОШИБКА в {EDUCATION_PATH}: у {label} поле \"year\" ({year!r}) должно содержать "
                 f"год из 4 цифр (например \"2022\" или \"2021–2023\") — по нему сайт сортирует таймлайн."
             )
-        hours = (item.get("hours") or "").strip()
-        author = (item.get("author") or "").strip()
-        kind = (item.get("kind") or "").strip()
-        note = (item.get("note") or "").strip()
+        hours = _s(item, "hours")
+        author = _s(item, "author")
+        kind = _s(item, "kind")
+        note = _s(item, "note")
         featured = item.get("featured", False)
         if not isinstance(featured, bool):
             raise SystemExit(
@@ -506,21 +522,7 @@ def load_education():
 
 
 def load_materials():
-    try:
-        with open(MATERIALS_PATH, "r", encoding="utf-8") as f:
-            raw = yaml.load(f, Loader=SafeLoader)
-    except FileNotFoundError:
-        raise SystemExit(f"ОШИБКА в {MATERIALS_PATH}: файл не найден.")
-    except yaml.YAMLError as e:
-        mark = getattr(e, "problem_mark", None)
-        where = f" (примерно строка {mark.line + 1})" if mark else ""
-        raise SystemExit(
-            f"ОШИБКА в {MATERIALS_PATH}: файл повреждён{where} — {e}. "
-            f"Скорее всего, рядом пропущен отступ, двоеточие или кавычка."
-        )
-
-    if not isinstance(raw, dict):
-        raise SystemExit(f"ОШИБКА в {MATERIALS_PATH}: файл должен содержать раздел materials.")
+    raw = _read_yaml(MATERIALS_PATH, f"ОШИБКА в {MATERIALS_PATH}: файл должен содержать раздел materials.")
 
     labels_order = raw.get("labels") or []
     if not isinstance(labels_order, list) or not all(isinstance(l, str) and l.strip() for l in labels_order):
@@ -605,7 +607,7 @@ def load_materials():
             item_labels.append(lbl)
 
         favorite = bool(item.get("favorite", False))
-        video_url = (item.get("video_url") or "").strip()
+        video_url = _s(item, "video_url")
         video_id = extract_youtube_id(video_url)
         tags = list(item_labels)
         if video_id:
@@ -613,8 +615,8 @@ def load_materials():
 
         # extra_link_url/extra_link_text — необязательная ссылка на месте
         # «Смотреть видео» (на метку «С видео» не влияет).
-        extra_link_url = (item.get("extra_link_url") or "").strip()
-        extra_link_text = (item.get("extra_link_text") or "").strip()
+        extra_link_url = _s(item, "extra_link_url")
+        extra_link_text = _s(item, "extra_link_text")
         if extra_link_url and not extra_link_text:
             raise SystemExit(
                 f"ОШИБКА в {MATERIALS_PATH}: у {label} ({title}) заполнен \"extra_link_url\", "
@@ -669,13 +671,13 @@ def _parse_text_split(block):
     соседнюю тематическую страницу, как на странице «ЭКО»); можно и список
     строк — они выводятся одним абзацем, каждая с новой строки."""
     paragraphs = _nbsp_lines(block.get("paragraphs") or [])
-    heading = (block.get("heading") or "").strip()
-    lead = (block.get("lead") or "").strip()
+    heading = _s(block, "heading")
+    lead = _s(block, "lead")
     if not heading or not (paragraphs or lead):
         return None
     result = {
         "heading": apply_topic_nbsp(heading),
-        "bg": (block.get("bg") or "").strip(),
+        "bg": _s(block, "bg"),
         "paragraphs": paragraphs,
     }
     list_items = _nbsp_lines(block.get("items") or [])
@@ -683,10 +685,10 @@ def _parse_text_split(block):
         result["list"] = list_items
     if lead:
         result["lead"] = apply_topic_nbsp(lead)
-    highlight = (block.get("highlight") or "").strip()
+    highlight = _s(block, "highlight")
     if highlight:
         result["highlight"] = apply_topic_nbsp(highlight)
-    callout = (block.get("callout") or "").strip()
+    callout = _s(block, "callout")
     if callout:
         result["callout"] = apply_topic_nbsp(callout)
     footnote = block.get("footnote") or []
@@ -706,19 +708,39 @@ def _external_link(url, text):
 
 
 def _read_topic_file(path, label):
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            raw = yaml.load(f, Loader=SafeLoader)
-    except yaml.YAMLError as e:
-        mark = getattr(e, "problem_mark", None)
-        where = f" (примерно строка {mark.line + 1})" if mark else ""
-        raise SystemExit(
-            f"ОШИБКА в {path}: файл повреждён{where} — {e}. "
-            f"Скорее всего, рядом пропущен отступ, двоеточие или кавычка."
-        )
-    if not isinstance(raw, dict):
-        raise SystemExit(f"ОШИБКА в {label}: файл должен быть блоком с полями (seo, hero, ...).")
-    return raw
+    return _read_yaml(path, f"ОШИБКА в {label}: файл должен быть блоком с полями (seo, hero, ...).")
+
+
+def _topic_files():
+    """Файлы data/topics/*.yaml по алфавиту: (адрес, путь, содержимое).
+    Темы (load_topics) и подборки (load_practice_pages) берут из них каждая свои."""
+    if not os.path.isdir(TOPICS_DIR):
+        return
+    for file_name in sorted(os.listdir(TOPICS_DIR)):
+        if not file_name.endswith(".yaml"):
+            continue
+        path = os.path.join(TOPICS_DIR, file_name)
+        slug = file_name[:-len(".yaml")]
+        yield slug, path, _read_topic_file(path, f"тематическая страница «{slug}» ({path})")
+
+
+def _page_head(raw, label, breadcrumb_hint=""):
+    """Общее начало темы и подборки: проверка seo, hero.h1 и breadcrumb и их
+    текст. lead и прочее у первого экрана каждая страница добавляет сама."""
+    seo = raw.get("seo") or {}
+    hero = raw.get("hero") or {}
+    breadcrumb = _s(raw, "breadcrumb")
+    for value, name in ((seo.get("title"), "seo.title"), (seo.get("description"), "seo.description"),
+                        (hero.get("h1"), "hero.h1"), (breadcrumb, "breadcrumb" + breadcrumb_hint)):
+        if not isinstance(value, str) or not value.strip():
+            raise SystemExit(f"ОШИБКА в {label}: не указан {name}.")
+    return {
+        "seo_title": apply_topic_nbsp(seo["title"].strip()),
+        "seo_description": apply_topic_nbsp(seo["description"].strip()),
+        "breadcrumb": apply_topic_nbsp(breadcrumb),
+        "h1": apply_topic_nbsp(hero["h1"].strip()),
+        "photo_alt": apply_topic_nbsp((hero.get("photo_alt") or "Екатерина Заикина").strip()),
+    }, hero
 
 
 def load_topics():
@@ -726,33 +748,14 @@ def load_topics():
     на файл, адрес = имя файла (poterya-beremennosti.yaml → /poterya-beremennosti/).
     Каждый раздел страницы необязателен: если данных для него нет, он просто
     не передаётся в шаблон, и topic.html.template его не выводит."""
-    if not os.path.isdir(TOPICS_DIR):
-        return []
-
     topics = []
-    for file_name in sorted(os.listdir(TOPICS_DIR)):
-        if not file_name.endswith(".yaml"):
-            continue
-        path = os.path.join(TOPICS_DIR, file_name)
-        slug = file_name[:-len(".yaml")]
+    for slug, path, raw in _topic_files():
         label = f"тематическая страница «{slug}» ({path})"
-
-        raw = _read_topic_file(path, label)
         # Страницы-подборки (type: practices) собирает load_practice_pages().
         if raw.get("type") == "practices":
             continue
 
-        seo = raw.get("seo") or {}
-        hero = raw.get("hero") or {}
-        if not isinstance(seo.get("title"), str) or not seo["title"].strip():
-            raise SystemExit(f"ОШИБКА в {label}: не указан seo.title.")
-        if not isinstance(seo.get("description"), str) or not seo["description"].strip():
-            raise SystemExit(f"ОШИБКА в {label}: не указан seo.description.")
-        if not isinstance(hero.get("h1"), str) or not hero["h1"].strip():
-            raise SystemExit(f"ОШИБКА в {label}: не указан hero.h1.")
-        breadcrumb = (raw.get("breadcrumb") or "").strip()
-        if not breadcrumb:
-            raise SystemExit(f"ОШИБКА в {label}: не указан breadcrumb (название в хлебных крошках).")
+        head, hero = _page_head(raw, label, " (название в хлебных крошках)")
         zapis = raw.get("zapis") or {}
         if not isinstance(zapis.get("lead"), str) or not zapis["lead"].strip():
             raise SystemExit(f"ОШИБКА в {label}: не указан zapis.lead.")
@@ -762,20 +765,20 @@ def load_topics():
             # articles_group — ключ группы из data/stati-hub.yaml для строки
             # «Все статьи по теме →» (проверка и счёт статей — после загрузки статей).
             "articles_group": str(raw.get("articles_group") or "").strip(),
-            "seo_title": apply_topic_nbsp(seo["title"].strip()),
-            "seo_description": apply_topic_nbsp(seo["description"].strip()),
-            "breadcrumb": apply_topic_nbsp(breadcrumb),
+            "seo_title": head["seo_title"],
+            "seo_description": head["seo_description"],
+            "breadcrumb": head["breadcrumb"],
             "hero": {
-                "h1": apply_topic_nbsp(hero["h1"].strip()),
-                "lead": apply_topic_nbsp((hero.get("lead") or "").strip()),
-                "lead_soft": apply_topic_nbsp((hero.get("lead_soft") or "").strip()),
-                "photo_alt": apply_topic_nbsp((hero.get("photo_alt") or "Екатерина Заикина").strip()),
+                "h1": head["h1"],
+                "lead": apply_topic_nbsp(_s(hero, "lead")),
+                "lead_soft": apply_topic_nbsp(_s(hero, "lead_soft")),
+                "photo_alt": head["photo_alt"],
             },
-            "warning": apply_topic_nbsp((raw.get("warning") or "").strip()),
+            "warning": apply_topic_nbsp(_s(raw, "warning")),
             "zapis": {
                 "lead": apply_topic_nbsp(zapis["lead"].strip()),
-                "note": apply_topic_nbsp((zapis.get("note") or "").strip()),
-                "bg": (zapis.get("bg") or "").strip(),
+                "note": apply_topic_nbsp(_s(zapis, "note")),
+                "bg": _s(zapis, "bg"),
             },
         }
 
@@ -789,18 +792,18 @@ def load_topics():
 
         topics_block = raw.get("topics") or {}
         raw_items = topics_block.get("items") or []
-        if (topics_block.get("heading") or "").strip() and raw_items:
+        if _s(topics_block, "heading") and raw_items:
             parsed_items = []
             for item in raw_items:
-                title = (item.get("title") or "").strip()
+                title = _s(item, "title")
                 if not title:
                     raise SystemExit(f"ОШИБКА в {label}: у одной из карточек topics.items не указан title.")
                 # url — необязательная ссылка: вся карточка ведёт на другую
                 # страницу сайта, внизу «Подробнее →» (как карточки на главной).
                 parsed_items.append({
                     "title": apply_topic_nbsp(title),
-                    "sub": apply_topic_nbsp((item.get("sub") or "").strip()),
-                    "url": (item.get("url") or "").strip(),
+                    "sub": apply_topic_nbsp(_s(item, "sub")),
+                    "url": _s(item, "url"),
                 })
             # note — строка под карточками; можно и список строк — они
             # выводятся одним абзацем, каждая с новой строки.
@@ -809,102 +812,99 @@ def load_topics():
                 "heading": apply_topic_nbsp(topics_block["heading"].strip()),
                 "cards": parsed_items,
                 "notes": _nbsp_lines([note] if isinstance(note, str) else note),
-                "note_style": (topics_block.get("note_style") or "").strip(),
+                "note_style": _s(topics_block, "note_style"),
             }
 
         steps_block = raw.get("steps") or {}
         raw_steps = steps_block.get("items") or []
-        if (steps_block.get("heading") or "").strip() and raw_steps:
+        if _s(steps_block, "heading") and raw_steps:
             parsed_steps = []
             for item in raw_steps:
-                title = (item.get("title") or "").strip()
-                text = (item.get("text") or "").strip()
+                title = _s(item, "title")
+                text = _s(item, "text")
                 if not title or not text:
                     raise SystemExit(f"ОШИБКА в {label}: у одного из шагов steps.items не указан title или text.")
                 # link_line — необязательная строка-ссылка под текстом шага.
                 parsed_steps.append({
                     "title": apply_topic_nbsp(title),
                     "text": apply_topic_nbsp(text),
-                    "link_line": apply_topic_nbsp((item.get("link_line") or "").strip()),
+                    "link_line": apply_topic_nbsp(_s(item, "link_line")),
                 })
             topic["steps"] = {
                 "heading": apply_topic_nbsp(steps_block["heading"].strip()),
                 "list": parsed_steps,
-                "footnote_text": apply_topic_nbsp((steps_block.get("footnote_text") or "").strip()),
-                "footnote_url": (steps_block.get("footnote_url") or "").strip(),
+                "footnote_text": apply_topic_nbsp(_s(steps_block, "footnote_text")),
+                "footnote_url": _s(steps_block, "footnote_url"),
             }
 
         medical = raw.get("medical_note") or {}
         medical_items = _nbsp_lines(medical.get("items") or [])
-        if (medical.get("heading") or "").strip() and medical_items:
+        if _s(medical, "heading") and medical_items:
             topic["medical_note"] = {
                 "heading": apply_topic_nbsp(medical["heading"].strip()),
-                "intro": apply_topic_nbsp((medical.get("intro") or "").strip()),
+                "intro": apply_topic_nbsp(_s(medical, "intro")),
                 "list": medical_items,
-                "extra": apply_topic_nbsp((medical.get("extra") or "").strip()),
-                "crisis": apply_topic_nbsp((medical.get("crisis") or "").strip()),
+                "extra": apply_topic_nbsp(_s(medical, "extra")),
+                "crisis": apply_topic_nbsp(_s(medical, "crisis")),
             }
 
         video = raw.get("video") or {}
-        video_url = (video.get("url") or "").strip()
+        video_url = _s(video, "url")
         if video_url:
-            video_id = extract_youtube_id(video_url)
-            if not video_id:
-                raise SystemExit(
-                    f"ОШИБКА в {label}: у video.url ({video_url}) не получилось распознать ссылку на YouTube."
-                )
+            video_id = _youtube_id_or_exit(
+                video_url, f"ОШИБКА в {label}: у video.url ({video_url}) не получилось распознать ссылку на YouTube.")
             topic["video"] = {
                 "id": video_id,
                 "thumb": video_thumb(video_id),
-                "title": apply_topic_nbsp((video.get("title") or "").strip()),
-                "description": apply_topic_nbsp((video.get("description") or "").strip()),
+                "title": apply_topic_nbsp(_s(video, "title")),
+                "description": apply_topic_nbsp(_s(video, "description")),
             }
             # article — адрес статьи к этому видео (/video/<имя>/): строка
             # «Прочитать текстом →» под описанием видео, та же вкладка.
-            article = (video.get("article") or "").strip()
+            article = _s(video, "article")
             if article:
                 topic["video"]["article"] = article
             # more_url/more_title/more_lead — строка-ссылка на продолжение
             # серии под видео; пустой more_url — строки нет.
-            more_url = (video.get("more_url") or "").strip()
+            more_url = _s(video, "more_url")
             if more_url:
-                more_lead = (video.get("more_lead") or "").strip() or VIDEO_MORE_LEAD_DEFAULT
-                more_title = (video.get("more_title") or "").strip()
+                more_lead = _s(video, "more_lead") or VIDEO_MORE_LEAD_DEFAULT
+                more_title = _s(video, "more_title")
                 topic["video"]["more"] = _external_link(more_url, f"{more_lead} «{more_title}»&nbsp;→")
                 # more_article — адрес статьи к этому следующему видео: строка
                 # «Прочитать текстом →» под ним, та же вкладка; без more_url не выводится.
-                more_article = (video.get("more_article") or "").strip()
+                more_article = _s(video, "more_article")
                 if more_article:
                     topic["video"]["more_article"] = more_article
 
         faq = raw.get("faq") or {}
         raw_faq = faq.get("items") or []
-        if (faq.get("heading") or "").strip() and raw_faq:
+        if _s(faq, "heading") and raw_faq:
             parsed_faq = []
             for item in raw_faq:
-                q = (item.get("q") or "").strip()
-                a = (item.get("a") or "").strip()
+                q = _s(item, "q")
+                a = _s(item, "a")
                 if not q or not a:
                     raise SystemExit(f"ОШИБКА в {label}: у одного из вопросов faq.items не указан q или a.")
                 # if_video — продолжение ответа, которое показывается, только
                 # когда на странице есть блок «Видео» (заполнен video.url).
-                if_video = (item.get("if_video") or "").strip()
+                if_video = _s(item, "if_video")
                 if if_video and "video" in topic:
                     a = f"{a} {if_video}"
                 parsed_item = {"q": apply_topic_nbsp(q), "a": apply_topic_nbsp(a)}
                 # more_video_url/more_video_title — отдельная строка в конце
                 # ответа со ссылкой на другое видео; пустой url — строки нет.
-                more_video_url = (item.get("more_video_url") or "").strip()
+                more_video_url = _s(item, "more_video_url")
                 if more_video_url:
-                    more_video_title = (item.get("more_video_title") or "").strip()
+                    more_video_title = _s(item, "more_video_title")
                     parsed_item["more"] = "Подробнее&nbsp;— в видео " + _external_link(
                         more_video_url, f"«{more_video_title}»&nbsp;→"
                     )
                 # more_article_url/more_article_title — строка со ссылкой на
                 # статью к видео (/video/<имя>/), после строки про видео, та же вкладка.
-                more_article_url = (item.get("more_article_url") or "").strip()
+                more_article_url = _s(item, "more_article_url")
                 if more_article_url:
-                    more_article_title = (item.get("more_article_title") or "").strip()
+                    more_article_title = _s(item, "more_article_title")
                     parsed_item["more_article"] = (
                         f'Подробнее&nbsp;— в статье <a href="{html.escape(more_article_url)}">'
                         f'{_topic_typography(f"«{more_article_title}»&nbsp;→")}</a>'
@@ -928,32 +928,28 @@ PRACTICES_ZAPIS = {
     "bg": "lavender",
 }
 
-BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
-
-
 def _practice_text(text):
     """Текст страницы-подборки: типографика и ссылки как на тематических
     страницах плюс **жирное начало**."""
-    return BOLD_RE.sub(r"<strong>\1</strong>", apply_topic_nbsp((text or "").strip()))
+    return STRONG_RE.sub(r"<strong>\1</strong>", apply_topic_nbsp((text or "").strip()))
 
 
 def _practice_video(block, label, where):
     """Длинное видео в оформлении блока «Видео» тематических страниц;
     пустой url — None (блок не выводится)."""
     block = block or {}
-    url = (block.get("url") or "").strip()
+    url = _s(block, "url")
     if not url:
         return None
-    video_id = extract_youtube_id(url)
-    if not video_id:
-        raise SystemExit(f"ОШИБКА в {label}: у {where}.url ({url}) не получилось распознать ссылку на YouTube.")
+    video_id = _youtube_id_or_exit(
+        url, f"ОШИБКА в {label}: у {where}.url ({url}) не получилось распознать ссылку на YouTube.")
     return {
         "id": video_id,
         "thumb": video_thumb(video_id),
         "title": _practice_text(block.get("title")),
         "description": _practice_text(block.get("description")),
         # article — адрес статьи к видео: строка «Прочитать текстом →».
-        "article": (block.get("article") or "").strip(),
+        "article": _s(block, "article"),
     }
 
 
@@ -962,44 +958,30 @@ def load_practice_pages(materials):
     свой шаблон practices.html.template, общие с тематическими страницами
     шапка, первый экран, блок записи и подвал. Листы берутся из materials
     по метке sheets.label."""
-    if not os.path.isdir(TOPICS_DIR):
-        return []
     pages = []
-    for file_name in sorted(os.listdir(TOPICS_DIR)):
-        if not file_name.endswith(".yaml"):
-            continue
-        path = os.path.join(TOPICS_DIR, file_name)
-        slug = file_name[:-len(".yaml")]
+    for slug, path, raw in _topic_files():
         label = f"страница-подборка «{slug}» ({path})"
-        raw = _read_topic_file(path, label)
         if raw.get("type") != "practices":
             continue
 
-        seo = raw.get("seo") or {}
-        hero = raw.get("hero") or {}
-        breadcrumb = (raw.get("breadcrumb") or "").strip()
-        for value, name in ((seo.get("title"), "seo.title"), (seo.get("description"), "seo.description"),
-                            (hero.get("h1"), "hero.h1"), (breadcrumb, "breadcrumb")):
-            if not isinstance(value, str) or not value.strip():
-                raise SystemExit(f"ОШИБКА в {label}: не указан {name}.")
-
+        head, hero = _page_head(raw, label)
         page = {
             "slug": slug,
-            "seo_title": apply_topic_nbsp(seo["title"].strip()),
-            "seo_description": apply_topic_nbsp(seo["description"].strip()),
-            "breadcrumb": apply_topic_nbsp(breadcrumb),
+            "seo_title": head["seo_title"],
+            "seo_description": head["seo_description"],
+            "breadcrumb": head["breadcrumb"],
             "hero": {
-                "h1": apply_topic_nbsp(hero["h1"].strip()),
+                "h1": head["h1"],
                 "lead": _practice_text(hero.get("lead")),
                 "lead_soft": _practice_text(hero.get("lead_soft")),
-                "image": (hero.get("image") or "").strip(),
-                "photo_alt": apply_topic_nbsp((hero.get("photo_alt") or "Екатерина Заикина").strip()),
+                "image": _s(hero, "image"),
+                "photo_alt": head["photo_alt"],
             },
             "zapis": {k: apply_topic_nbsp(v) if k != "bg" else v for k, v in PRACTICES_ZAPIS.items()},
         }
 
         intro = raw.get("intro") or {}
-        if (intro.get("heading") or "").strip():
+        if _s(intro, "heading"):
             how = intro.get("how_to_use") or {}
             page["intro"] = {
                 "heading": _practice_text(intro["heading"]),
@@ -1010,7 +992,7 @@ def load_practice_pages(materials):
             }
 
         medical = raw.get("medical_note") or {}
-        if (medical.get("heading") or "").strip() and medical.get("items"):
+        if _s(medical, "heading") and medical.get("items"):
             page["medical_note"] = {
                 "heading": _practice_text(medical["heading"]),
                 "intro": _practice_text(medical.get("intro")),
@@ -1021,25 +1003,22 @@ def load_practice_pages(materials):
         practices = raw.get("practices") or {}
         situations = []
         for sit in practices.get("situations") or []:
-            title = (sit.get("title") or "").strip()
+            title = _s(sit, "title")
             if not title:
                 raise SystemExit(f"ОШИБКА в {label}: у одной из ситуаций practices.situations не указан title.")
             items = []
             for pr in sit.get("practices") or []:
-                name = (pr.get("name") or "").strip()
-                text = (pr.get("text") or "").strip()
+                name = _s(pr, "name")
+                text = _s(pr, "text")
                 if not name or not text:
                     raise SystemExit(f"ОШИБКА в {label}: у одной из практик в «{title}» не указан name или text.")
                 item = {"name": _practice_text(name), "text": _practice_text(text)}
                 # video_url — свой Short у практики; пусто — ролика нет.
-                video_url = (pr.get("video_url") or "").strip()
+                video_url = _s(pr, "video_url")
                 if video_url:
-                    video_id = extract_youtube_id(video_url)
-                    if not video_id:
-                        raise SystemExit(
-                            f"ОШИБКА в {label}: у практики «{name}» video_url ({video_url}) — "
-                            f"не получилось распознать ссылку на YouTube."
-                        )
+                    video_id = _youtube_id_or_exit(
+                        video_url, f"ОШИБКА в {label}: у практики «{name}» video_url ({video_url}) — "
+                                   f"не получилось распознать ссылку на YouTube.")
                     item["video"] = {"id": video_id, "thumb": video_thumb(video_id),
                                      "title": _practice_text(pr.get("video_title"))}
                 items.append(item)
@@ -1052,7 +1031,7 @@ def load_practice_pages(materials):
                 "note_text": _practice_text(note_box.get("text")),
                 "footnote": _practice_text(sit.get("footnote")),
             })
-        if (practices.get("heading") or "").strip() and situations:
+        if _s(practices, "heading") and situations:
             page["practices"] = {
                 "heading": _practice_text(practices["heading"]),
                 "situations": situations,
@@ -1067,9 +1046,9 @@ def load_practice_pages(materials):
             page["wait_video"] = {"heading": _practice_text(wait_video.get("heading")), "video": video}
 
         blanket = raw.get("warm_blanket") or {}
-        if (blanket.get("heading") or "").strip():
+        if _s(blanket, "heading"):
             page["warm_blanket"] = {
-                "id": (blanket.get("id") or "").strip(),
+                "id": _s(blanket, "id"),
                 "heading": _practice_text(blanket["heading"]),
                 "text": _practice_text(blanket.get("text")),
                 "small_note": _practice_text(blanket.get("small_note")),
@@ -1078,8 +1057,8 @@ def load_practice_pages(materials):
             }
 
         sheets = raw.get("sheets") or {}
-        sheet_label = (sheets.get("label") or "").strip()
-        if (sheets.get("heading") or "").strip() and sheet_label:
+        sheet_label = _s(sheets, "label")
+        if _s(sheets, "heading") and sheet_label:
             cards = [m for m in materials if sheet_label in m["labels"]]
             if not cards:
                 print(f"ПРЕДУПРЕЖДЕНИЕ в {label}: в data/materials.yaml нет листов с меткой «{sheet_label}» — "
@@ -1088,7 +1067,7 @@ def load_practice_pages(materials):
                 page["sheets"] = {"heading": _practice_text(sheets["heading"]), "cards": cards}
 
         invite = raw.get("invite") or {}
-        if (invite.get("heading") or "").strip():
+        if _s(invite, "heading"):
             page["invite"] = {
                 "heading": _practice_text(invite["heading"]),
                 "paragraphs": [_practice_text(p) for p in invite.get("paragraphs") or [] if (p or "").strip()],
@@ -1285,7 +1264,7 @@ def load_stati_hub():
             raise SystemExit(f"ОШИБКА в {label}: группа №{i} в groups должна быть блоком с key и heading.")
         _warn_unknown_keys(group, {"key", "heading"}, label, f"groups[{i}].")
         key = str(group.get("key") or "").strip()
-        heading = (group.get("heading") or "").strip()
+        heading = _s(group, "heading")
         if not key or not heading:
             raise SystemExit(f"ОШИБКА в {label}: у группы №{i} в groups не указан key или heading.")
         if any(g["key"] == key for g in groups):
@@ -1337,7 +1316,7 @@ def load_video_articles(site_url, topic_keys):
             for key in ARTICLE_REQUIRED + (extra_required,):
                 if not raw.get(key):
                     raise SystemExit(f"ОШИБКА в {label}: не заполнено обязательное поле {key}.")
-            crumb = (raw.get("crumb") or "").strip()
+            crumb = _s(raw, "crumb")
             if not crumb:
                 raise SystemExit(f"ОШИБКА в {label}: не указан crumb (название в хлебных крошках).")
 
@@ -1372,7 +1351,7 @@ def load_video_articles(site_url, topic_keys):
             parent = raw.get("parent") or {}
             if parent:
                 _warn_unknown_keys(parent, {"name", "url"}, label, "parent.")
-                if not (parent.get("name") or "").strip() or not (parent.get("url") or "").strip():
+                if not _s(parent, "name") or not _s(parent, "url"):
                     raise SystemExit(f"ОШИБКА в {label}: у parent должны быть заполнены и name, и url.")
                 crumbs.append({"name": apply_topic_nbsp(parent["name"].strip()),
                                "plain": _plain(parent["name"]),
@@ -1384,7 +1363,7 @@ def load_video_articles(site_url, topic_keys):
                 if not isinstance(sec, dict):
                     raise SystemExit(f"ОШИБКА в {label}: раздел №{i} в sections должен быть блоком с heading и paragraphs.")
                 _warn_unknown_keys(sec, {"heading", "paragraphs"}, label, f"sections[{i}].")
-                heading = (sec.get("heading") or "").strip()
+                heading = _s(sec, "heading")
                 paragraphs = [_article_text(p) for p in sec.get("paragraphs") or [] if (p or "").strip()]
                 if not heading or not paragraphs:
                     raise SystemExit(f"ОШИБКА в {label}: у раздела №{i} в sections не указан heading или paragraphs.")
@@ -1401,8 +1380,8 @@ def load_video_articles(site_url, topic_keys):
                         related.append(_article_text(rel))
                     continue
                 _warn_unknown_keys(rel, {"text", "link_text", "url", "new_tab"}, label, f"related[{i}].")
-                url = (rel.get("url") or "").strip()
-                link_text = (rel.get("link_text") or "").strip()
+                url = _s(rel, "url")
+                link_text = _s(rel, "link_text")
                 if not url or not link_text:
                     raise SystemExit(f"ОШИБКА в {label}: у строки №{i} в related не указан url или link_text.")
                 target = ' target="_blank" rel="noopener"' if rel.get("new_tab") else ""
@@ -1459,7 +1438,7 @@ def load_video_articles(site_url, topic_keys):
                         "inLanguage": "ru",
                         "author": author,
                     })
-                    ld = json.dumps(video_obj, ensure_ascii=False, indent=4).replace("</", "<\\/")
+                    ld = _script_json(video_obj, indent=4)
             else:
                 article_obj = {
                     "@context": "https://schema.org",
@@ -1470,7 +1449,7 @@ def load_video_articles(site_url, topic_keys):
                     "inLanguage": "ru",
                     "mainEntityOfPage": f"{site_url}/{slug}/",
                 }
-                ld = json.dumps(article_obj, ensure_ascii=False, indent=4).replace("</", "<\\/")
+                ld = _script_json(article_obj, indent=4)
 
             if video_id:
                 og_image = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
@@ -1527,6 +1506,17 @@ def plain_head(page_html):
     if not sep:
         return page_html
     return environment.filters["plain_space"](head) + sep + body
+
+def write_page(template_name, rel_path, **context):
+    """Собирает страницу по шаблону и пишет в public/<rel_path> (папка
+    создаётся). Год, адрес сайта и версия иконки — у всех страниц сразу."""
+    content = environment.get_template(template_name).render(
+        year=today.year, site_url=settings["site_url"], favicon_v=favicon_v, **context)
+    path = os.path.join("public", rel_path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, mode="w", encoding="utf-8") as f:
+        f.write(plain_head(content))
+
 
 settings = yaml.load(open("settings.yaml"), Loader=SafeLoader)
 today = datetime.date.today()
@@ -1595,7 +1585,7 @@ for group in stati_hub["groups"]:
 # Данные для раздела "Материалы" на фронтенде (фильтры по меткам) и для
 # строки "Лист к этому видео" в разделе "Видео" — та же схема, что у
 # videos_json: один JSON-блок, который читает public/main.js.
-materials_json = json.dumps(
+materials_json = _script_json(
     {
         "labelsOrder": materials_labels_order,
         "materials": [
@@ -1607,19 +1597,15 @@ materials_json = json.dumps(
             }
             for m in materials
         ],
-    },
-    ensure_ascii=False,
-).replace("</", "<\\/")
+    }
+)
 
-index_template = environment.get_template('index.html.template')
-index_content = index_template.render(
+write_page(
+    "index.html.template", "index.html",
     title=settings["title"],
     price=settings["price"],
     stats=settings["stats"],
     hero_stats=[hero_stat_html(t, settings["stats"]) for t in settings["hero_stats"]],
-    year=today.year,
-    site_url=settings["site_url"],
-    favicon_v=favicon_v,
     videos_json=videos_json,
     edu_timeline=education["timeline"],
     edu_memberships=education["memberships"],
@@ -1629,67 +1615,23 @@ index_content = index_template.render(
     materials=materials,
     materials_json=materials_json,
 )
-with open("public/index.html", mode="w", encoding="utf-8") as f:
-    f.write(plain_head(index_content))
-
-privacy_template = environment.get_template('privacy.html.template')
-privacy_content = privacy_template.render(
-    title=settings["title"],
-    year=today.year,
-    updated=ru_date(today),
-    site_url=settings["site_url"],
-    favicon_v=favicon_v,
-)
-with open("public/privacy.html", mode="w", encoding="utf-8") as f:
-    f.write(plain_head(privacy_content))
+write_page("privacy.html.template", "privacy.html", title=settings["title"], updated=ru_date(today))
 
 # Тематические страницы (data/topics/*.yaml) — каждая в свою папку
 # public/<slug>/index.html, Netlify отдаёт её по адресу /<slug>/.
-topic_template = environment.get_template(TOPIC_TEMPLATE)
 for topic in topics:
-    topic_content = topic_template.render(
-        topic=topic,
-        year=today.year,
-        site_url=settings["site_url"],
-        favicon_v=favicon_v,
-        price=settings["price"],
-    )
-    topic_dir = os.path.join("public", topic["slug"])
-    os.makedirs(topic_dir, exist_ok=True)
-    with open(os.path.join(topic_dir, "index.html"), mode="w", encoding="utf-8") as f:
-        f.write(plain_head(topic_content))
+    write_page(TOPIC_TEMPLATE, os.path.join(topic["slug"], "index.html"), topic=topic, price=settings["price"])
 
 # Страницы-подборки практик (data/topics/*.yaml с type: practices) —
 # свой шаблон, та же схема папок public/<slug>/index.html.
-practices_template = environment.get_template(PRACTICES_TEMPLATE)
 for page in practice_pages:
-    page_content = practices_template.render(
-        topic=page,
-        year=today.year,
-        site_url=settings["site_url"],
-        favicon_v=favicon_v,
-        price=settings["price"],
-    )
-    page_dir = os.path.join("public", page["slug"])
-    os.makedirs(page_dir, exist_ok=True)
-    with open(os.path.join(page_dir, "index.html"), mode="w", encoding="utf-8") as f:
-        f.write(plain_head(page_content))
+    write_page(PRACTICES_TEMPLATE, os.path.join(page["slug"], "index.html"), topic=page, price=settings["price"])
 
 # Статьи (data/video/*.yaml и data/stati/*.yaml) — public/video/<имя>/index.html
 # и public/stati/<имя>/index.html, адреса /video/<имя>/ и /stati/<имя>/.
 # Страницы /video/ нет; подборка всех статей — /stati/.
-article_template = environment.get_template(ARTICLE_TEMPLATE)
 for article in video_articles:
-    article_content = article_template.render(
-        topic=article,
-        year=today.year,
-        site_url=settings["site_url"],
-        favicon_v=favicon_v,
-    )
-    article_dir = os.path.join("public", article["slug"])
-    os.makedirs(article_dir, exist_ok=True)
-    with open(os.path.join(article_dir, "index.html"), mode="w", encoding="utf-8") as f:
-        f.write(plain_head(article_content))
+    write_page(ARTICLE_TEMPLATE, os.path.join(article["slug"], "index.html"), topic=article)
 
 # Папки статей, которых больше нет или у которых show: false, остаются от
 # прошлой сборки — удаляем, чтобы страница не открывалась по старому адресу.
@@ -1703,16 +1645,7 @@ for prefix in ("video", "stati"):
             shutil.rmtree(os.path.join(prefix_dir, name))
             print(f"Удалена старая страница /{prefix}/{name}/ — статьи нет или у неё show: false.")
 
-stati_template = environment.get_template(STATI_TEMPLATE)
-stati_content = stati_template.render(
-    topic=stati_hub,
-    year=today.year,
-    site_url=settings["site_url"],
-    favicon_v=favicon_v,
-)
-os.makedirs(os.path.join("public", "stati"), exist_ok=True)
-with open(os.path.join("public", "stati", "index.html"), mode="w", encoding="utf-8") as f:
-    f.write(plain_head(stati_content))
+write_page(STATI_TEMPLATE, os.path.join("stati", "index.html"), topic=stati_hub)
 
 # sitemap.xml: главная страница + PDF из раздела "Материалы" + тематические
 # страницы + подборка /stati/ + статьи (без privacy — у неё noindex). Списки берутся из тех же
