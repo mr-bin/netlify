@@ -743,7 +743,7 @@ def _page_head(raw, label, breadcrumb_hint=""):
     }, hero
 
 
-def load_topics():
+def load_topics(zapis):
     """Загружает тематические страницы из data/topics/*.yaml — одна страница
     на файл, адрес = имя файла (poterya-beremennosti.yaml → /poterya-beremennosti/).
     Каждый раздел страницы необязателен: если данных для него нет, он просто
@@ -756,9 +756,6 @@ def load_topics():
             continue
 
         head, hero = _page_head(raw, label, " (название в хлебных крошках)")
-        zapis = raw.get("zapis") or {}
-        if not isinstance(zapis.get("lead"), str) or not zapis["lead"].strip():
-            raise SystemExit(f"ОШИБКА в {label}: не указан zapis.lead.")
 
         topic = {
             "slug": slug,
@@ -775,11 +772,7 @@ def load_topics():
                 "photo_alt": head["photo_alt"],
             },
             "warning": apply_topic_nbsp(_s(raw, "warning")),
-            "zapis": {
-                "lead": apply_topic_nbsp(zapis["lead"].strip()),
-                "note": apply_topic_nbsp(_s(zapis, "note")),
-                "bg": _s(zapis, "bg"),
-            },
+            "zapis": zapis,
         }
 
         intro_block = _parse_text_split(raw.get("intro") or {})
@@ -918,15 +911,21 @@ def load_topics():
     return topics
 
 
-# Блок «Записаться на консультацию» на страницах-подборках — тот же, что на
-# тематических страницах (там он задаётся в zapis каждого data/topics/*.yaml).
-PRACTICES_ZAPIS = {
-    "lead": "Напишите, с чем хотели бы прийти (можно в двух словах) и какое время вам удобно. "
-            "Я отвечу в течение одного рабочего дня. Если вам сейчас очень тяжело, пожалуйста, не ждите моего ответа: "
-            "обратитесь к врачу или в местную экстренную службу.",
-    "note": "Перед первой встречей я пришлю информированное согласие. Правило 24 часов и подробности&nbsp;—",
-    "bg": "lavender",
-}
+def load_zapis(settings):
+    """Блок «Записаться на консультацию» внизу тематических страниц и
+    страниц-подборок — один на все, из zapis в settings.yaml."""
+    zapis = settings.get("zapis") or {}
+    if not isinstance(zapis, dict) or not isinstance(zapis.get("lead"), str) or not zapis["lead"].strip():
+        raise SystemExit(
+            "ОШИБКА в settings.yaml: не указан zapis.lead — текст блока "
+            "«Записаться на консультацию» для тематических страниц."
+        )
+    return {
+        "lead": apply_topic_nbsp(zapis["lead"].strip()),
+        "note": apply_topic_nbsp(_s(zapis, "note")),
+        "bg": _s(zapis, "bg"),
+    }
+
 
 def _practice_text(text):
     """Текст страницы-подборки: типографика и ссылки как на тематических
@@ -953,7 +952,7 @@ def _practice_video(block, label, where):
     }
 
 
-def load_practice_pages(materials):
+def load_practice_pages(materials, zapis):
     """Страницы-подборки практик (data/topics/*.yaml с type: practices) —
     свой шаблон practices.html.template, общие с тематическими страницами
     шапка, первый экран, блок записи и подвал. Листы берутся из materials
@@ -977,7 +976,7 @@ def load_practice_pages(materials):
                 "image": _s(hero, "image"),
                 "photo_alt": head["photo_alt"],
             },
-            "zapis": {k: apply_topic_nbsp(v) if k != "bg" else v for k, v in PRACTICES_ZAPIS.items()},
+            "zapis": zapis,
         }
 
         intro = raw.get("intro") or {}
@@ -1527,8 +1526,9 @@ with open("public/favicon.ico", "rb") as f:
 videos_json = load_videos()
 education = load_education()
 materials, materials_labels_order = load_materials()
-topics = load_topics()
-practice_pages = load_practice_pages(materials)
+zapis = load_zapis(settings)
+topics = load_topics(zapis)
+practice_pages = load_practice_pages(materials, zapis)
 topic_slugs = {t["slug"] for t in topics}
 environment.globals["footer_topics"] = [
     {"text": apply_nbsp(text), "url": f"/{slug}/"} for text, slug in FOOTER_TOPICS if slug in topic_slugs
